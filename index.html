@@ -194,6 +194,13 @@
     }
     .item-titulo { font-weight: bold; font-size: 1rem; }
     .item-detalle { font-size: 0.85rem; color: #555; margin: 2px 0; }
+    .venta-productos-lista {
+      margin: 4px 0 6px;
+      padding-left: 16px;
+      font-size: 0.86rem;
+      color: #333;
+    }
+    .venta-productos-lista li { margin-bottom: 2px; }
     .item-precio { font-size: 0.9rem; font-weight: 600; color: var(--green); }
     .agotado { color: var(--red); font-weight: bold; }
 
@@ -222,22 +229,80 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 15px;
+      padding: 12px;
       z-index: 999;
+      overflow-y: auto;
     }
     .modal-backdrop.activo { display: flex; }
     .modal-box {
       background: var(--card);
       width: 100%;
-      max-width: 420px;
+      max-width: 480px;
+      max-height: 92vh;
+      overflow-y: auto;
       border-radius: 12px;
-      padding: 18px;
+      padding: 16px;
       box-shadow: 0 8px 24px rgba(0,0,0,0.2);
     }
-    .modal-box h3 { margin: 0 0 6px; color: var(--primary); font-size: 1.15rem; }
-    .modal-sub { font-size: 0.88rem; color: #555; margin-bottom: 14px; }
-    .modal-campo { margin-bottom: 12px; }
+    .modal-box h3 { margin: 0 0 10px; color: var(--primary); font-size: 1.15rem; }
+    .modal-campo { margin-bottom: 10px; }
     .modal-campo label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #333; }
+
+    /* Carrito dentro del modal */
+    .carrito-box {
+      background: #fafafa;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .carrito-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid #eee;
+    }
+    .carrito-item:last-child { border-bottom: none; }
+    .carrito-item-info { flex: 1; font-size: 0.85rem; }
+    .carrito-item-info strong { display: block; font-size: 0.9rem; }
+    .carrito-controles { display: flex; align-items: center; gap: 4px; }
+    .btn-qty {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .qty-num { min-width: 22px; text-align: center; font-weight: bold; font-size: 0.9rem; }
+    .agregar-fila {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .agregar-fila select { height: 40px; font-size: 13.5px; }
+    .btn-add-item {
+      height: 40px;
+      padding: 0 12px;
+      background: var(--primary);
+      color: white;
+      border: none;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
     .saldo-preview {
       background: #f5f5f5;
       padding: 10px 12px;
@@ -246,7 +311,7 @@
       font-weight: 600;
       margin-bottom: 10px;
     }
-    .modal-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .modal-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     .btn-cancelar { background: #e0e0e0; color: #222; border: none; font-weight: bold; cursor: pointer; }
     .btn-confirmar { background: var(--green); color: white; border: none; font-weight: bold; cursor: pointer; }
 
@@ -325,11 +390,22 @@
     </div>
   </div>
 
-  <!-- MODAL DE VENTA -->
+  <!-- MODAL DE VENTA MÚLTIPLE -->
   <div class="modal-backdrop" id="modalVenta">
     <div class="modal-box">
       <h3>Registrar Venta</h3>
-      <div class="modal-sub" id="modalProductoInfo"></div>
+
+      <div class="carrito-box">
+        <label style="display:block; font-size:0.82rem; font-weight:600; margin-bottom:6px; color:#333;">
+          Productos que lleva el cliente
+        </label>
+        <div id="listaCarrito"></div>
+
+        <div class="agregar-fila">
+          <select id="selectAgregarProducto"></select>
+          <button type="button" class="btn-add-item" id="btnAgregarAlCarrito">+ Agregar</button>
+        </div>
+      </div>
 
       <div class="modal-campo">
         <label for="inputComprador">Nombre de quien compra</label>
@@ -348,18 +424,19 @@
         </select>
       </div>
 
-      <div class="modal-campo">
-        <label for="inputPrecioVenta">Precio total de la venta ($)</label>
-        <input type="number" id="inputPrecioVenta" step="0.01" min="0">
-      </div>
-
-      <div class="modal-campo">
-        <label for="inputAbono">Monto abonado hoy ($)</label>
-        <input type="number" id="inputAbono" step="0.01" min="0">
+      <div class="grid-2">
+        <div class="modal-campo">
+          <label for="inputPrecioVenta">Total venta ($)</label>
+          <input type="number" id="inputPrecioVenta" step="0.01" min="0">
+        </div>
+        <div class="modal-campo">
+          <label for="inputAbono">Abonado hoy ($)</label>
+          <input type="number" id="inputAbono" step="0.01" min="0">
+        </div>
       </div>
 
       <div class="saldo-preview" id="previewSaldo">
-        Queda debiendo: $0.00
+        Pagado completo (Debe: $0.00)
       </div>
 
       <div class="modal-acciones">
@@ -393,7 +470,7 @@
 
     let inventario = [];
     let ventas = [];
-    let productoSeleccionado = null;
+    let carritoVenta = []; // [{ id, categoria, nombre, detalle, precio, cantidad, stockMax }]
 
     const form = document.getElementById('formProducto');
     const lista = document.getElementById('listaInventario');
@@ -403,6 +480,9 @@
     const estadoNube = document.getElementById('estadoNube');
 
     const modalVenta = document.getElementById('modalVenta');
+    const listaCarritoEl = document.getElementById('listaCarrito');
+    const selectAgregarProducto = document.getElementById('selectAgregarProducto');
+    const btnAgregarAlCarrito = document.getElementById('btnAgregarAlCarrito');
     const inputComprador = document.getElementById('inputComprador');
     const selectMetodoPago = document.getElementById('selectMetodoPago');
     const inputPrecioVenta = document.getElementById('inputPrecioVenta');
@@ -451,7 +531,9 @@
     }
 
     inputPrecioVenta.addEventListener('input', () => {
-      inputAbono.value = inputPrecioVenta.value;
+      if (selectMetodoPago.value !== "Abono / Cuotas") {
+        inputAbono.value = inputPrecioVenta.value;
+      }
       actualizarPreviewSaldo();
     });
 
@@ -466,6 +548,112 @@
     });
 
     inputAbono.addEventListener('input', actualizarPreviewSaldo);
+
+    function renderizarCarrito() {
+      listaCarritoEl.innerHTML = '';
+
+      if (carritoVenta.length === 0) {
+        listaCarritoEl.innerHTML = '<div style="font-size:0.85rem; color:#777; padding:6px 0;">Agrega al menos un producto del inventario.</div>';
+      } else {
+        carritoVenta.forEach((item, idx) => {
+          const subtotal = item.precio * item.cantidad;
+          const row = document.createElement('div');
+          row.className = 'carrito-item';
+          row.innerHTML = `
+            <div class="carrito-item-info">
+              <strong>${item.nombre}</strong>
+              <span>${item.detalle} · $${Number(item.precio).toFixed(2)} c/u (Sub: $${subtotal.toFixed(2)})</span>
+            </div>
+            <div class="carrito-controles">
+              <button type="button" class="btn-qty btn-menos">-</button>
+              <span class="qty-num">${item.cantidad}</span>
+              <button type="button" class="btn-qty btn-subir">+</button>
+            </div>
+          `;
+
+          row.querySelector('.btn-menos').onclick = () => {
+            if (item.cantidad > 1) {
+              item.cantidad -= 1;
+            } else {
+              carritoVenta.splice(idx, 1);
+            }
+            recalcularTotalesCarrito();
+          };
+
+          row.querySelector('.btn-subir').onclick = () => {
+            if (item.cantidad < item.stockMax) {
+              item.cantidad += 1;
+              recalcularTotalesCarrito();
+            } else {
+              alert(`Solo hay ${item.stockMax} unidades disponibles de ${item.nombre}.`);
+            }
+          };
+
+          listaCarritoEl.appendChild(row);
+        });
+      }
+
+      // Llenar selector con productos disponibles en inventario
+      selectAgregarProducto.innerHTML = '';
+      const disponibles = inventario.filter(p => {
+        const enCarrito = carritoVenta.find(c => c.id === p.id);
+        const usado = enCarrito ? enCarrito.cantidad : 0;
+        return (p.cantidad - usado) > 0;
+      });
+
+      if (disponibles.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = "";
+        opt.textContent = "Sin más productos disponibles";
+        selectAgregarProducto.appendChild(opt);
+        btnAgregarAlCarrito.disabled = true;
+      } else {
+        btnAgregarAlCarrito.disabled = false;
+        disponibles.forEach(p => {
+          const enCarrito = carritoVenta.find(c => c.id === p.id);
+          const restante = p.cantidad - (enCarrito ? enCarrito.cantidad : 0);
+          const opt = document.createElement('option');
+          opt.value = p.id;
+          opt.textContent = `${p.nombre} (${p.detalle}) — $${Number(p.precio).toFixed(2)} [Disp: ${restante}]`;
+          selectAgregarProducto.appendChild(opt);
+        });
+      }
+    }
+
+    function recalcularTotalesCarrito() {
+      const suma = carritoVenta.reduce((acc, item) => acc + (item.precio * item.cantidad), 0);
+      inputPrecioVenta.value = suma.toFixed(2);
+      if (selectMetodoPago.value !== "Abono / Cuotas") {
+        inputAbono.value = suma.toFixed(2);
+      }
+      renderizarCarrito();
+      actualizarPreviewSaldo();
+    }
+
+    btnAgregarAlCarrito.addEventListener('click', () => {
+      const prodId = selectAgregarProducto.value;
+      if (!prodId) return;
+      const prod = inventario.find(p => p.id === prodId);
+      if (!prod || prod.cantidad <= 0) return;
+
+      const existente = carritoVenta.find(c => c.id === prod.id);
+      if (existente) {
+        if (existente.cantidad < prod.cantidad) {
+          existente.cantidad += 1;
+        }
+      } else {
+        carritoVenta.push({
+          id: prod.id,
+          categoria: prod.categoria,
+          nombre: prod.nombre,
+          detalle: prod.detalle,
+          precio: Number(prod.precio),
+          cantidad: 1,
+          stockMax: prod.cantidad
+        });
+      }
+      recalcularTotalesCarrito();
+    });
 
     function renderizarInventario() {
       const filtro = buscador.value.toLowerCase();
@@ -528,7 +716,14 @@
       const hoyStr = new Date().toLocaleDateString('es-VE');
 
       ventas.forEach((v) => {
-        const montoTotal = Number(v.precio) * (v.cantidad || 1);
+        const itemsVenta = Array.isArray(v.items) && v.items.length > 0
+          ? v.items
+          : [{ nombre: v.nombre, detalle: v.detalle, cantidad: v.cantidad || 1, precio: v.precio, categoria: v.categoria }];
+
+        const montoTotal = Array.isArray(v.items) && v.items.length > 0
+          ? Number(v.precio)
+          : Number(v.precio) * (v.cantidad || 1);
+
         const abonado = v.abonado !== undefined ? Number(v.abonado) : montoTotal;
         const pendiente = v.pendiente !== undefined ? Number(v.pendiente) : Math.max(0, montoTotal - abonado);
 
@@ -546,20 +741,31 @@
         const compradorNombre = v.comprador && v.comprador.trim() !== "" ? v.comprador.trim() : "Cliente sin nombre";
         const metodoPago = v.metodoPago || "No especificado";
         const estadoDeudaTexto = pendiente > 0 ? `debe ${pendiente.toFixed(2)} abono` : "pagado";
-        const textoBusqueda = `${compradorNombre} ${metodoPago} ${estadoDeudaTexto} ${v.categoria} ${v.nombre} ${v.detalle} ${fechaDia}`.toLowerCase();
+        const productosTexto = itemsVenta.map(i => `${i.nombre} ${i.detalle} ${i.categoria || ''}`).join(' ');
+
+        const textoBusqueda = `${compradorNombre} ${metodoPago} ${estadoDeudaTexto} ${productosTexto} ${fechaDia}`.toLowerCase();
         if (!textoBusqueda.includes(filtro)) return;
 
         const badgeEstado = pendiente > 0
           ? `<span class="deuda-tag">Abonó: $${abonado.toFixed(2)} · Debe: $${pendiente.toFixed(2)}</span>`
           : `<span class="pagado-tag">Pagado completo</span>`;
 
+        const totalUnidadesVenta = itemsVenta.reduce((sum, i) => sum + (i.cantidad || 1), 0);
+        const tituloVenta = itemsVenta.length > 1
+          ? `Combo / Varios (${totalUnidadesVenta} productos)`
+          : `${itemsVenta[0].nombre} (${itemsVenta[0].cantidad || 1} u.)`;
+
+        const listaHtml = itemsVenta.length > 1
+          ? `<ul class="venta-productos-lista">${itemsVenta.map(i => `<li><strong>${i.cantidad}x</strong> ${i.nombre} (${i.detalle}) — $${(Number(i.precio) * i.cantidad).toFixed(2)}</li>`).join('')}</ul>`
+          : `<div class="item-detalle">${itemsVenta[0].detalle}</div>`;
+
         const div = document.createElement('div');
         div.className = 'item';
         div.innerHTML = `
           <div class="item-info">
-            <span class="badge">${v.categoria} · ${fechaDia} ${horaStr}</span>
-            <div class="item-titulo">${v.nombre} (${v.cantidad || 1} u.)</div>
-            <div class="item-detalle">${v.detalle}</div>
+            <span class="badge">${fechaDia} ${horaStr}</span>
+            <div class="item-titulo">${tituloVenta}</div>
+            ${listaHtml}
             <div class="item-precio">Total venta: $${montoTotal.toFixed(2)}</div>
             <div class="meta-venta">
               <span class="comprador-tag">Comprador: ${compradorNombre}</span>
@@ -593,25 +799,33 @@
 
     function abrirModalVenta(item) {
       if (item.cantidad <= 0) return;
-      productoSeleccionado = item;
-      document.getElementById('modalProductoInfo').textContent = `${item.nombre} — ${item.detalle} (Stock: ${item.cantidad})`;
+      carritoVenta = [{
+        id: item.id,
+        categoria: item.categoria,
+        nombre: item.nombre,
+        detalle: item.detalle,
+        precio: Number(item.precio),
+        cantidad: 1,
+        stockMax: item.cantidad
+      }];
       inputComprador.value = "";
       selectMetodoPago.value = "Efectivo ($)";
-      inputPrecioVenta.value = item.precio;
-      inputAbono.value = item.precio;
-      actualizarPreviewSaldo();
+      recalcularTotalesCarrito();
       modalVenta.classList.add('activo');
       setTimeout(() => inputComprador.focus(), 50);
     }
 
     window.cerrarModalVenta = () => {
-      productoSeleccionado = null;
+      carritoVenta = [];
       modalVenta.classList.remove('activo');
     };
 
     btnConfirmarVenta.addEventListener('click', async () => {
-      if (!productoSeleccionado) return;
-      const item = productoSeleccionado;
+      if (carritoVenta.length === 0) {
+        alert("Agrega al menos un producto a la venta.");
+        return;
+      }
+
       const comprador = inputComprador.value.trim();
       const metodoPago = selectMetodoPago.value;
       const montoTotal = parseFloat(inputPrecioVenta.value);
@@ -633,18 +847,32 @@
       btnConfirmarVenta.textContent = "Guardando...";
 
       try {
-        await updateDoc(doc(db, "productos", item.id), {
-          cantidad: item.cantidad - 1
-        });
+        // Descontar stock de cada producto incluido en el carrito
+        for (const item of carritoVenta) {
+          const prodActual = inventario.find(p => p.id === item.id);
+          const stockActual = prodActual ? prodActual.cantidad : item.stockMax;
+          await updateDoc(doc(db, "productos", item.id), {
+            cantidad: Math.max(0, stockActual - item.cantidad)
+          });
+        }
+
+        const itemsGuardados = carritoVenta.map(i => ({
+          productoId: i.id,
+          categoria: i.categoria,
+          nombre: i.nombre,
+          detalle: i.detalle,
+          cantidad: i.cantidad,
+          precio: i.precio
+        }));
 
         await addDoc(ventasRef, {
-          productoId: item.id,
-          categoria: item.categoria,
-          nombre: item.nombre,
-          detalle: item.detalle,
+          items: itemsGuardados,
+          nombre: itemsGuardados.map(i => `${i.cantidad}x ${i.nombre}`).join(", "),
+          detalle: itemsGuardados.map(i => i.detalle).join(" / "),
+          categoria: itemsGuardados.length === 1 ? itemsGuardados[0].categoria : "Varios",
           comprador: comprador || "Cliente sin nombre",
           metodoPago,
-          cantidad: 1,
+          cantidad: itemsGuardados.reduce((s, i) => s + i.cantidad, 0),
           precio: montoTotal,
           abonado,
           pendiente,
@@ -690,18 +918,24 @@
 
     async function anularVenta(venta) {
       const quien = venta.comprador ? ` de ${venta.comprador}` : "";
-      if (!confirm(`¿Anular esta venta${quien} (${venta.nombre}, $${venta.precio}) y devolver 1 unidad al inventario?`)) return;
+      if (!confirm(`¿Anular esta venta${quien} ($${Number(venta.precio).toFixed(2)}) y devolver los productos al inventario?`)) return;
 
       try {
-        if (venta.productoId) {
-          const prodRef = doc(db, "productos", venta.productoId);
+        const itemsADevolver = Array.isArray(venta.items) && venta.items.length > 0
+          ? venta.items
+          : (venta.productoId ? [{ productoId: venta.productoId, cantidad: venta.cantidad || 1 }] : []);
+
+        for (const item of itemsADevolver) {
+          if (!item.productoId) continue;
+          const prodRef = doc(db, "productos", item.productoId);
           const prodSnap = await getDoc(prodRef);
           if (prodSnap.exists()) {
             await updateDoc(prodRef, {
-              cantidad: (prodSnap.data().cantidad || 0) + (venta.cantidad || 1)
+              cantidad: (prodSnap.data().cantidad || 0) + (item.cantidad || 1)
             });
           }
         }
+
         await deleteDoc(doc(db, "ventas", venta.id));
       } catch (err) {
         alert("Error al anular: " + err.message);
