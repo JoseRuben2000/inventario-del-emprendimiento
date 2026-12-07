@@ -3,10 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inventario en Vivo - Zapatos, VS & Bath & Body</title>
+  <title>Inventario y Ventas - Zapatos, VS & Bath & Body</title>
   <style>
     :root {
       --primary: #b8326a;
+      --green: #2e7d32;
+      --red: #c62828;
+      --blue: #1565c0;
       --dark: #222;
       --bg: #f8f9fa;
       --card: #ffffff;
@@ -20,13 +23,35 @@
       padding: 15px;
     }
     .container { max-width: 800px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin: 0 0 6px; text-align: center; color: var(--primary); }
+    h1 { font-size: 1.4rem; margin: 0 0 4px; text-align: center; color: var(--primary); }
     .estado-nube {
       text-align: center;
       font-size: 0.8rem;
-      margin-bottom: 14px;
-      color: #2e7d32;
+      margin-bottom: 12px;
+      color: var(--green);
       font-weight: 600;
+    }
+
+    /* Pestañas de navegación */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+    .tab-btn {
+      height: 44px;
+      border: 2px solid var(--primary);
+      background: white;
+      color: var(--primary);
+      font-weight: bold;
+      font-size: 15px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: white;
     }
 
     /* Resumen superior */
@@ -34,7 +59,16 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+      margin-bottom: 12px;
+    }
+    .resumen-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
       margin-bottom: 15px;
+    }
+    @media (max-width: 520px) {
+      .resumen-3 { grid-template-columns: 1fr; }
     }
     .stat {
       background: var(--card);
@@ -43,8 +77,10 @@
       text-align: center;
       box-shadow: 0 2px 5px rgba(0,0,0,0.05);
     }
-    .stat span { display: block; font-size: 0.8rem; color: #666; }
-    .stat strong { font-size: 1.2rem; color: var(--dark); }
+    .stat span { display: block; font-size: 0.78rem; color: #666; }
+    .stat strong { font-size: 1.15rem; color: var(--dark); }
+    .stat strong.verde { color: var(--green); }
+    .stat strong.rojo { color: var(--red); }
 
     /* Formulario */
     form {
@@ -65,6 +101,7 @@
       font-size: 15px;
       border: 1px solid #ddd;
       border-radius: 8px;
+      background: white;
     }
     button.btn-guardar {
       background: var(--primary);
@@ -90,7 +127,7 @@
       cursor: pointer;
     }
 
-    /* Lista de productos */
+    /* Lista de tarjetas */
     .lista { display: flex; flex-direction: column; gap: 10px; }
     .item {
       background: var(--card);
@@ -113,69 +150,230 @@
       font-weight: bold;
       margin-bottom: 4px;
     }
+    .meta-venta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .comprador-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--blue);
+      background: #e3f2fd;
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+    .pago-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4a148c;
+      background: #f3e5f5;
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+    .deuda-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--red);
+      background: #ffebee;
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+    .pagado-tag {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--green);
+      background: #e8f5e9;
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
     .item-titulo { font-weight: bold; font-size: 1rem; }
     .item-detalle { font-size: 0.85rem; color: #555; margin: 2px 0; }
-    .item-precio { font-size: 0.9rem; font-weight: 600; color: #2e7d32; }
-    .agotado { color: #c62828; font-weight: bold; }
+    .item-precio { font-size: 0.9rem; font-weight: 600; color: var(--green); }
+    .agotado { color: var(--red); font-weight: bold; }
 
-    .acciones { display: flex; align-items: center; gap: 6px; }
+    .acciones { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .acciones-fila { display: flex; align-items: center; gap: 6px; }
     .btn-mini {
-      width: 38px;
-      height: 38px;
-      padding: 0;
+      height: 36px;
+      padding: 0 10px;
       font-weight: bold;
       border: none;
       border-radius: 8px;
       cursor: pointer;
+      font-size: 13px;
     }
-    .btn-menos { background: #ff9800; color: white; }
-    .btn-mas { background: #4caf50; color: white; }
-    .btn-del { background: #e53935; color: white; }
+    .btn-vender { background: var(--green); color: white; }
+    .btn-mas { background: #1976d2; color: white; width: 36px; padding: 0; }
+    .btn-del { background: #e53935; color: white; width: 36px; padding: 0; }
+    .btn-anular { background: #ff9800; color: white; }
+    .btn-abonar { background: var(--blue); color: white; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 15px;
+      z-index: 999;
+    }
+    .modal-backdrop.activo { display: flex; }
+    .modal-box {
+      background: var(--card);
+      width: 100%;
+      max-width: 420px;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    }
+    .modal-box h3 { margin: 0 0 6px; color: var(--primary); font-size: 1.15rem; }
+    .modal-sub { font-size: 0.88rem; color: #555; margin-bottom: 14px; }
+    .modal-campo { margin-bottom: 12px; }
+    .modal-campo label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #333; }
+    .saldo-preview {
+      background: #f5f5f5;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .modal-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .btn-cancelar { background: #e0e0e0; color: #222; border: none; font-weight: bold; cursor: pointer; }
+    .btn-confirmar { background: var(--green); color: white; border: none; font-weight: bold; cursor: pointer; }
+
+    .oculto { display: none; }
+    .vacio { text-align: center; color: #777; padding: 25px 10px; font-size: 0.95rem; }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Mi Inventario</h1>
+    <h1>Mi Tienda</h1>
     <div class="estado-nube" id="estadoNube">Conectando a la nube...</div>
 
-    <div class="resumen">
-      <div class="stat">
-        <span>Unidades en stock</span>
-        <strong id="totalUnidades">0</strong>
-      </div>
-      <div class="stat">
-        <span>Valor total ($)</span>
-        <strong id="valorTotal">$0.00</strong>
-      </div>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabInventario" onclick="cambiarVista('inventario')">Inventario</button>
+      <button type="button" class="tab-btn" id="tabVentas" onclick="cambiarVista('ventas')">Ventas</button>
     </div>
 
-    <form id="formProducto">
-      <select id="categoria" class="full" required>
-        <option value="Zapatos">Zapatos</option>
-        <option value="Victoria's Secret">Victoria's Secret</option>
-        <option value="Bath & Body Works">Bath & Body Works</option>
-        <option value="Otro">Otro</option>
-      </select>
-      <input type="text" id="nombre" class="full" placeholder="Producto (ej. Nike Air / Pure Seduction)" required>
-      <input type="text" id="detalle" class="full" placeholder="Talla o Aroma/Tipo (ej. Talla 38 / Splash 250ml)" required>
-      <input type="number" id="cantidad" placeholder="Cantidad" min="0" required>
-      <input type="number" id="precio" placeholder="Precio ($)" step="0.01" min="0" required>
-      <button type="submit" id="btnGuardar" class="btn-guardar full">Guardar en la Nube</button>
-    </form>
+    <!-- VISTA 1: INVENTARIO -->
+    <div id="vistaInventario">
+      <div class="resumen">
+        <div class="stat">
+          <span>Unidades en stock</span>
+          <strong id="totalUnidades">0</strong>
+        </div>
+        <div class="stat">
+          <span>Valor inventario ($)</span>
+          <strong id="valorTotal">$0.00</strong>
+        </div>
+      </div>
 
-    <div class="herramientas">
-      <input type="text" id="buscador" placeholder="Buscar por nombre, talla, aroma o marca...">
-      <button type="button" class="btn-sec" onclick="exportarJSON()">Descargar copia de seguridad (JSON)</button>
+      <form id="formProducto">
+        <select id="categoria" class="full" required>
+          <option value="Zapatos">Zapatos</option>
+          <option value="Victoria's Secret">Victoria's Secret</option>
+          <option value="Bath & Body Works">Bath & Body Works</option>
+          <option value="Otro">Otro</option>
+        </select>
+        <input type="text" id="nombre" class="full" placeholder="Producto (ej. Adidas Samba / Pure Seduction)" required>
+        <input type="text" id="detalle" class="full" placeholder="Talla o Aroma/Tipo (ej. Talla 8 / Splash 250ml)" required>
+        <input type="number" id="cantidad" placeholder="Cantidad" min="0" required>
+        <input type="number" id="precio" placeholder="Precio ($)" step="0.01" min="0" required>
+        <button type="submit" id="btnGuardar" class="btn-guardar full">Guardar en la Nube</button>
+      </form>
+
+      <div class="herramientas">
+        <input type="text" id="buscador" placeholder="Buscar por nombre, talla, aroma o marca...">
+        <button type="button" class="btn-sec" onclick="exportarJSON('inventario')">Descargar respaldo inventario (JSON)</button>
+      </div>
+
+      <div class="lista" id="listaInventario"></div>
     </div>
 
-    <div class="lista" id="listaInventario"></div>
+    <!-- VISTA 2: REGISTRO DE VENTAS -->
+    <div id="vistaVentas" class="oculto">
+      <div class="resumen-3">
+        <div class="stat">
+          <span>Cobrado Hoy</span>
+          <strong class="verde" id="ventasHoy">$0.00</strong>
+        </div>
+        <div class="stat">
+          <span>Por Cobrar (Debe)</span>
+          <strong class="rojo" id="totalPorCobrar">$0.00</strong>
+        </div>
+        <div class="stat">
+          <span>Total Histórico</span>
+          <strong id="ventasTotal">$0.00</strong>
+        </div>
+      </div>
+
+      <div class="herramientas">
+        <input type="text" id="buscadorVentas" placeholder="Filtrar por comprador, debe, método de pago o producto...">
+        <button type="button" class="btn-sec" onclick="exportarJSON('ventas')">Descargar historial de ventas (JSON)</button>
+      </div>
+
+      <div class="lista" id="listaVentas"></div>
+    </div>
+  </div>
+
+  <!-- MODAL DE VENTA -->
+  <div class="modal-backdrop" id="modalVenta">
+    <div class="modal-box">
+      <h3>Registrar Venta</h3>
+      <div class="modal-sub" id="modalProductoInfo"></div>
+
+      <div class="modal-campo">
+        <label for="inputComprador">Nombre de quien compra</label>
+        <input type="text" id="inputComprador" placeholder="Ej. María Pérez (opcional)">
+      </div>
+
+      <div class="modal-campo">
+        <label for="selectMetodoPago">Método de pago</label>
+        <select id="selectMetodoPago">
+          <option value="Efectivo ($)">Efectivo ($)</option>
+          <option value="Pago Móvil / Bs">Pago Móvil / Bs</option>
+          <option value="Transferencia">Transferencia</option>
+          <option value="Zelle / Zinli">Zelle / Zinli</option>
+          <option value="USDT / Binance">USDT / Binance</option>
+          <option value="Abono / Cuotas">Abono / Cuotas</option>
+        </select>
+      </div>
+
+      <div class="modal-campo">
+        <label for="inputPrecioVenta">Precio total de la venta ($)</label>
+        <input type="number" id="inputPrecioVenta" step="0.01" min="0">
+      </div>
+
+      <div class="modal-campo">
+        <label for="inputAbono">Monto abonado hoy ($)</label>
+        <input type="number" id="inputAbono" step="0.01" min="0">
+      </div>
+
+      <div class="saldo-preview" id="previewSaldo">
+        Queda debiendo: $0.00
+      </div>
+
+      <div class="modal-acciones">
+        <button type="button" class="btn-cancelar" onclick="cerrarModalVenta()">Cancelar</button>
+        <button type="button" class="btn-confirmar" id="btnConfirmarVenta">Confirmar Venta</button>
+      </div>
+    </div>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
     import {
       getFirestore, collection, addDoc, updateDoc, deleteDoc,
-      doc, onSnapshot, query, orderBy, serverTimestamp
+      doc, onSnapshot, query, orderBy, serverTimestamp, getDoc
     } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -191,26 +389,85 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
     const productosRef = collection(db, "productos");
+    const ventasRef = collection(db, "ventas");
 
     let inventario = [];
+    let ventas = [];
+    let productoSeleccionado = null;
+
     const form = document.getElementById('formProducto');
     const lista = document.getElementById('listaInventario');
+    const listaVentas = document.getElementById('listaVentas');
     const buscador = document.getElementById('buscador');
+    const buscadorVentas = document.getElementById('buscadorVentas');
     const estadoNube = document.getElementById('estadoNube');
 
-    const q = query(productosRef, orderBy("creadoEn", "desc"));
-    onSnapshot(q, (snapshot) => {
+    const modalVenta = document.getElementById('modalVenta');
+    const inputComprador = document.getElementById('inputComprador');
+    const selectMetodoPago = document.getElementById('selectMetodoPago');
+    const inputPrecioVenta = document.getElementById('inputPrecioVenta');
+    const inputAbono = document.getElementById('inputAbono');
+    const previewSaldo = document.getElementById('previewSaldo');
+    const btnConfirmarVenta = document.getElementById('btnConfirmarVenta');
+
+    window.cambiarVista = (vista) => {
+      const esInv = vista === 'inventario';
+      document.getElementById('vistaInventario').classList.toggle('oculto', !esInv);
+      document.getElementById('vistaVentas').classList.toggle('oculto', esInv);
+      document.getElementById('tabInventario').classList.toggle('active', esInv);
+      document.getElementById('tabVentas').classList.toggle('active', !esInv);
+    };
+
+    onSnapshot(query(productosRef, orderBy("creadoEn", "desc")), (snapshot) => {
       inventario = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
       estadoNube.textContent = "● Sincronizado en tiempo real";
       estadoNube.style.color = "#2e7d32";
-      renderizar();
+      renderizarInventario();
     }, (error) => {
       console.error(error);
-      estadoNube.textContent = "● Error de conexión (revisa Firestore o reglas)";
+      estadoNube.textContent = "● Error de conexión con Firebase";
       estadoNube.style.color = "#c62828";
     });
 
-    function renderizar() {
+    onSnapshot(query(ventasRef, orderBy("fecha", "desc")), (snapshot) => {
+      ventas = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderizarVentas();
+    });
+
+    function actualizarPreviewSaldo() {
+      const total = parseFloat(inputPrecioVenta.value) || 0;
+      const abonado = parseFloat(inputAbono.value) || 0;
+      const restante = Math.max(0, total - abonado);
+
+      if (restante > 0) {
+        previewSaldo.textContent = `Queda debiendo: $${restante.toFixed(2)}`;
+        previewSaldo.style.color = "#c62828";
+        previewSaldo.style.background = "#ffebee";
+      } else {
+        previewSaldo.textContent = `Pagado completo (Debe: $0.00)`;
+        previewSaldo.style.color = "#2e7d32";
+        previewSaldo.style.background = "#e8f5e9";
+      }
+    }
+
+    inputPrecioVenta.addEventListener('input', () => {
+      inputAbono.value = inputPrecioVenta.value;
+      actualizarPreviewSaldo();
+    });
+
+    selectMetodoPago.addEventListener('change', () => {
+      if (selectMetodoPago.value === "Abono / Cuotas") {
+        inputAbono.value = "0";
+        inputAbono.focus();
+      } else {
+        inputAbono.value = inputPrecioVenta.value;
+      }
+      actualizarPreviewSaldo();
+    });
+
+    inputAbono.addEventListener('input', actualizarPreviewSaldo);
+
+    function renderizarInventario() {
       const filtro = buscador.value.toLowerCase();
       lista.innerHTML = '';
 
@@ -238,21 +495,217 @@
             <div class="item-precio">$${Number(item.precio).toFixed(2)} c/u · ${stockTexto}</div>
           </div>
           <div class="acciones">
-            <button class="btn-mini btn-menos" title="Vender 1">-1</button>
-            <button class="btn-mini btn-mas" title="Sumar 1">+1</button>
-            <button class="btn-mini btn-del" title="Borrar">X</button>
+            <div class="acciones-fila">
+              <button class="btn-mini btn-vender" ${item.cantidad === 0 ? 'disabled' : ''} title="Registrar venta">Vender</button>
+              <button class="btn-mini btn-mas" title="Sumar 1 unidad">+1</button>
+              <button class="btn-mini btn-del" title="Borrar producto">X</button>
+            </div>
           </div>
         `;
 
-        div.querySelector('.btn-menos').onclick = () => cambiarStock(item.id, item.cantidad, -1);
-        div.querySelector('.btn-mas').onclick = () => cambiarStock(item.id, item.cantidad, 1);
-        div.querySelector('.btn-del').onclick = () => eliminar(item.id);
+        div.querySelector('.btn-vender').onclick = () => abrirModalVenta(item);
+        div.querySelector('.btn-mas').onclick = () => sumarStock(item.id, item.cantidad);
+        div.querySelector('.btn-del').onclick = () => eliminarProducto(item.id);
 
         lista.appendChild(div);
       });
 
+      if (lista.innerHTML === '') {
+        lista.innerHTML = '<div class="vacio">No hay productos registrados todavía.</div>';
+      }
+
       document.getElementById('totalUnidades').textContent = unidades;
       document.getElementById('valorTotal').textContent = `$${valor.toFixed(2)}`;
+    }
+
+    function renderizarVentas() {
+      const filtro = buscadorVentas.value.toLowerCase();
+      listaVentas.innerHTML = '';
+
+      let totalHoy = 0;
+      let totalPorCobrar = 0;
+      let totalHistorico = 0;
+      const hoyStr = new Date().toLocaleDateString('es-VE');
+
+      ventas.forEach((v) => {
+        const montoTotal = Number(v.precio) * (v.cantidad || 1);
+        const abonado = v.abonado !== undefined ? Number(v.abonado) : montoTotal;
+        const pendiente = v.pendiente !== undefined ? Number(v.pendiente) : Math.max(0, montoTotal - abonado);
+
+        totalHistorico += montoTotal;
+        totalPorCobrar += pendiente;
+
+        const fechaObj = v.fecha?.toDate ? v.fecha.toDate() : new Date();
+        const fechaDia = fechaObj.toLocaleDateString('es-VE');
+        const horaStr = fechaObj.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+
+        if (fechaDia === hoyStr) {
+          totalHoy += abonado;
+        }
+
+        const compradorNombre = v.comprador && v.comprador.trim() !== "" ? v.comprador.trim() : "Cliente sin nombre";
+        const metodoPago = v.metodoPago || "No especificado";
+        const estadoDeudaTexto = pendiente > 0 ? `debe ${pendiente.toFixed(2)} abono` : "pagado";
+        const textoBusqueda = `${compradorNombre} ${metodoPago} ${estadoDeudaTexto} ${v.categoria} ${v.nombre} ${v.detalle} ${fechaDia}`.toLowerCase();
+        if (!textoBusqueda.includes(filtro)) return;
+
+        const badgeEstado = pendiente > 0
+          ? `<span class="deuda-tag">Abonó: $${abonado.toFixed(2)} · Debe: $${pendiente.toFixed(2)}</span>`
+          : `<span class="pagado-tag">Pagado completo</span>`;
+
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `
+          <div class="item-info">
+            <span class="badge">${v.categoria} · ${fechaDia} ${horaStr}</span>
+            <div class="item-titulo">${v.nombre} (${v.cantidad || 1} u.)</div>
+            <div class="item-detalle">${v.detalle}</div>
+            <div class="item-precio">Total venta: $${montoTotal.toFixed(2)}</div>
+            <div class="meta-venta">
+              <span class="comprador-tag">Comprador: ${compradorNombre}</span>
+              <span class="pago-tag">Pago: ${metodoPago}</span>
+              ${badgeEstado}
+            </div>
+          </div>
+          <div class="acciones">
+            <div class="acciones-fila">
+              ${pendiente > 0 ? `<button class="btn-mini btn-abonar" title="Registrar abono o liquidar">Abonar</button>` : ''}
+              <button class="btn-mini btn-anular" title="Anular venta y devolver stock">Anular</button>
+            </div>
+          </div>
+        `;
+
+        if (pendiente > 0) {
+          div.querySelector('.btn-abonar').onclick = () => registrarAbonoExtra(v, abonado, pendiente);
+        }
+        div.querySelector('.btn-anular').onclick = () => anularVenta(v);
+        listaVentas.appendChild(div);
+      });
+
+      if (listaVentas.innerHTML === '') {
+        listaVentas.innerHTML = '<div class="vacio">Aún no hay ventas registradas.</div>';
+      }
+
+      document.getElementById('ventasHoy').textContent = `$${totalHoy.toFixed(2)}`;
+      document.getElementById('totalPorCobrar').textContent = `$${totalPorCobrar.toFixed(2)}`;
+      document.getElementById('ventasTotal').textContent = `$${totalHistorico.toFixed(2)}`;
+    }
+
+    function abrirModalVenta(item) {
+      if (item.cantidad <= 0) return;
+      productoSeleccionado = item;
+      document.getElementById('modalProductoInfo').textContent = `${item.nombre} — ${item.detalle} (Stock: ${item.cantidad})`;
+      inputComprador.value = "";
+      selectMetodoPago.value = "Efectivo ($)";
+      inputPrecioVenta.value = item.precio;
+      inputAbono.value = item.precio;
+      actualizarPreviewSaldo();
+      modalVenta.classList.add('activo');
+      setTimeout(() => inputComprador.focus(), 50);
+    }
+
+    window.cerrarModalVenta = () => {
+      productoSeleccionado = null;
+      modalVenta.classList.remove('activo');
+    };
+
+    btnConfirmarVenta.addEventListener('click', async () => {
+      if (!productoSeleccionado) return;
+      const item = productoSeleccionado;
+      const comprador = inputComprador.value.trim();
+      const metodoPago = selectMetodoPago.value;
+      const montoTotal = parseFloat(inputPrecioVenta.value);
+      const abonado = parseFloat(inputAbono.value);
+
+      if (isNaN(montoTotal) || montoTotal < 0 || isNaN(abonado) || abonado < 0) {
+        alert("Ingresa montos válidos.");
+        return;
+      }
+
+      if (abonado > montoTotal) {
+        alert("El monto abonado no puede ser mayor al precio total de la venta.");
+        return;
+      }
+
+      const pendiente = Math.max(0, montoTotal - abonado);
+
+      btnConfirmarVenta.disabled = true;
+      btnConfirmarVenta.textContent = "Guardando...";
+
+      try {
+        await updateDoc(doc(db, "productos", item.id), {
+          cantidad: item.cantidad - 1
+        });
+
+        await addDoc(ventasRef, {
+          productoId: item.id,
+          categoria: item.categoria,
+          nombre: item.nombre,
+          detalle: item.detalle,
+          comprador: comprador || "Cliente sin nombre",
+          metodoPago,
+          cantidad: 1,
+          precio: montoTotal,
+          abonado,
+          pendiente,
+          fecha: serverTimestamp()
+        });
+
+        cerrarModalVenta();
+      } catch (err) {
+        alert("Error al registrar venta: " + err.message);
+      } finally {
+        btnConfirmarVenta.disabled = false;
+        btnConfirmarVenta.textContent = "Confirmar Venta";
+      }
+    });
+
+    async function registrarAbonoExtra(venta, abonadoActual, pendienteActual) {
+      const quien = venta.comprador && venta.comprador.trim() !== "" ? venta.comprador.trim() : "este cliente";
+      const entrada = prompt(
+        `${quien} debe $${pendienteActual.toFixed(2)} en ${venta.nombre}.\n¿Cuánto abona hoy ($)?`,
+        pendienteActual.toFixed(2)
+      );
+      if (entrada === null) return;
+
+      const nuevoAbono = parseFloat(entrada);
+      if (isNaN(nuevoAbono) || nuevoAbono <= 0) {
+        alert("Ingresa un monto de abono válido mayor a 0.");
+        return;
+      }
+      if (nuevoAbono > pendienteActual) {
+        alert(`El abono no puede superar lo que debe ($${pendienteActual.toFixed(2)}).`);
+        return;
+      }
+
+      try {
+        await updateDoc(doc(db, "ventas", venta.id), {
+          abonado: abonadoActual + nuevoAbono,
+          pendiente: Math.max(0, pendienteActual - nuevoAbono)
+        });
+      } catch (err) {
+        alert("Error al actualizar abono: " + err.message);
+      }
+    }
+
+    async function anularVenta(venta) {
+      const quien = venta.comprador ? ` de ${venta.comprador}` : "";
+      if (!confirm(`¿Anular esta venta${quien} (${venta.nombre}, $${venta.precio}) y devolver 1 unidad al inventario?`)) return;
+
+      try {
+        if (venta.productoId) {
+          const prodRef = doc(db, "productos", venta.productoId);
+          const prodSnap = await getDoc(prodRef);
+          if (prodSnap.exists()) {
+            await updateDoc(prodRef, {
+              cantidad: (prodSnap.data().cantidad || 0) + (venta.cantidad || 1)
+            });
+          }
+        }
+        await deleteDoc(doc(db, "ventas", venta.id));
+      } catch (err) {
+        alert("Error al anular: " + err.message);
+      }
     }
 
     form.addEventListener('submit', async (e) => {
@@ -298,27 +751,28 @@
       }
     });
 
-    async function cambiarStock(id, cantidadActual, delta) {
-      if (cantidadActual + delta < 0) return;
+    async function sumarStock(id, cantidadActual) {
       await updateDoc(doc(db, "productos", id), {
-        cantidad: cantidadActual + delta
+        cantidad: cantidadActual + 1
       });
     }
 
-    async function eliminar(id) {
+    async function eliminarProducto(id) {
       if (confirm('¿Eliminar este producto del inventario?')) {
         await deleteDoc(doc(db, "productos", id));
       }
     }
 
-    buscador.addEventListener('input', renderizar);
+    buscador.addEventListener('input', renderizarInventario);
+    buscadorVentas.addEventListener('input', renderizarVentas);
 
-    window.exportarJSON = () => {
-      const blob = new Blob([JSON.stringify(inventario, null, 2)], { type: 'application/json' });
+    window.exportarJSON = (tipo) => {
+      const datos = tipo === 'inventario' ? inventario : ventas;
+      const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `respaldo_tienda_${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `respaldo_${tipo}_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
     };
   </script>
