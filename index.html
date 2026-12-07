@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inventario - Zapatos, VS & Bath & Body</title>
+  <title>Inventario en Vivo - Zapatos, VS & Bath & Body</title>
   <style>
     :root {
       --primary: #b8326a;
@@ -20,8 +20,15 @@
       padding: 15px;
     }
     .container { max-width: 800px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; margin-bottom: 12px; text-align: center; color: var(--primary); }
-    
+    h1 { font-size: 1.4rem; margin: 0 0 6px; text-align: center; color: var(--primary); }
+    .estado-nube {
+      text-align: center;
+      font-size: 0.8rem;
+      margin-bottom: 14px;
+      color: #2e7d32;
+      font-weight: 600;
+    }
+
     /* Resumen superior */
     .resumen {
       display: grid;
@@ -66,6 +73,7 @@
       font-weight: bold;
       cursor: pointer;
     }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
 
     /* Buscador y respaldo */
     .herramientas {
@@ -73,11 +81,6 @@
       flex-direction: column;
       gap: 10px;
       margin-bottom: 15px;
-    }
-    .botones-json {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
     }
     .btn-sec {
       background: #333;
@@ -87,7 +90,7 @@
       cursor: pointer;
     }
 
-    /* Lista de productos (tarjetas para móvil) */
+    /* Lista de productos */
     .lista { display: flex; flex-direction: column; gap: 10px; }
     .item {
       background: var(--card);
@@ -133,6 +136,7 @@
 <body>
   <div class="container">
     <h1>Mi Inventario</h1>
+    <div class="estado-nube" id="estadoNube">Conectando a la nube...</div>
 
     <div class="resumen">
       <div class="stat">
@@ -156,36 +160,64 @@
       <input type="text" id="detalle" class="full" placeholder="Talla o Aroma/Tipo (ej. Talla 38 / Splash 250ml)" required>
       <input type="number" id="cantidad" placeholder="Cantidad" min="0" required>
       <input type="number" id="precio" placeholder="Precio ($)" step="0.01" min="0" required>
-      <button type="submit" class="btn-guardar full">Guardar Producto</button>
+      <button type="submit" id="btnGuardar" class="btn-guardar full">Guardar en la Nube</button>
     </form>
 
     <div class="herramientas">
       <input type="text" id="buscador" placeholder="Buscar por nombre, talla, aroma o marca...">
-      <div class="botones-json">
-        <button type="button" class="btn-sec" onclick="exportarJSON()">Exportar respaldo</button>
-        <button type="button" class="btn-sec" onclick="document.getElementById('importarInput').click()">Importar respaldo</button>
-        <input type="file" id="importarInput" accept=".json" style="display:none" onchange="importarJSON(event)">
-      </div>
+      <button type="button" class="btn-sec" onclick="exportarJSON()">Descargar copia de seguridad (JSON)</button>
     </div>
 
     <div class="lista" id="listaInventario"></div>
   </div>
 
-  <script>
-    let inventario = JSON.parse(localStorage.getItem('inventario_tienda')) || [];
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import {
+      getFirestore, collection, addDoc, updateDoc, deleteDoc,
+      doc, onSnapshot, query, orderBy, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBPmIIetybaJsGWFPdH_tGigGYdaVKB148",
+      authDomain: "inventario-emprendimiento.firebaseapp.com",
+      projectId: "inventario-emprendimiento",
+      storageBucket: "inventario-emprendimiento.firebasestorage.app",
+      messagingSenderId: "417277624115",
+      appId: "1:417277624115:web:fcf7abe38ef5a4ae2d4846",
+      measurementId: "G-NYNRX15VJ7"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const productosRef = collection(db, "productos");
+
+    let inventario = [];
     const form = document.getElementById('formProducto');
     const lista = document.getElementById('listaInventario');
     const buscador = document.getElementById('buscador');
+    const estadoNube = document.getElementById('estadoNube');
 
-    function guardarYRenderizar() {
-      localStorage.setItem('inventario_tienda', JSON.stringify(inventario));
+    const q = query(productosRef, orderBy("creadoEn", "desc"));
+    onSnapshot(q, (snapshot) => {
+      inventario = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+      estadoNube.textContent = "● Sincronizado en tiempo real";
+      estadoNube.style.color = "#2e7d32";
+      renderizar();
+    }, (error) => {
+      console.error(error);
+      estadoNube.textContent = "● Error de conexión (revisa Firestore o reglas)";
+      estadoNube.style.color = "#c62828";
+    });
+
+    function renderizar() {
       const filtro = buscador.value.toLowerCase();
       lista.innerHTML = '';
 
       let unidades = 0;
       let valor = 0;
 
-      inventario.forEach((item, index) => {
+      inventario.forEach((item) => {
         unidades += item.cantidad;
         valor += item.cantidad * item.precio;
 
@@ -196,97 +228,99 @@
           ? `<span class="agotado">AGOTADO (0)</span>`
           : `Stock: <strong>${item.cantidad}</strong>`;
 
-        lista.innerHTML += `
-          <div class="item">
-            <div class="item-info">
-              <span class="badge">${item.categoria}</span>
-              <div class="item-titulo">${item.nombre}</div>
-              <div class="item-detalle">${item.detalle}</div>
-              <div class="item-precio">$${item.precio.toFixed(2)} c/u · ${stockTexto}</div>
-            </div>
-            <div class="acciones">
-              <button class="btn-mini btn-menos" onclick="cambiarStock(${index}, -1)" title="Vender 1">-1</button>
-              <button class="btn-mini btn-mas" onclick="cambiarStock(${index}, 1)" title="Sumar 1">+1</button>
-              <button class="btn-mini btn-del" onclick="eliminar(${index})" title="Borrar">X</button>
-            </div>
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `
+          <div class="item-info">
+            <span class="badge">${item.categoria}</span>
+            <div class="item-titulo">${item.nombre}</div>
+            <div class="item-detalle">${item.detalle}</div>
+            <div class="item-precio">$${Number(item.precio).toFixed(2)} c/u · ${stockTexto}</div>
+          </div>
+          <div class="acciones">
+            <button class="btn-mini btn-menos" title="Vender 1">-1</button>
+            <button class="btn-mini btn-mas" title="Sumar 1">+1</button>
+            <button class="btn-mini btn-del" title="Borrar">X</button>
           </div>
         `;
+
+        div.querySelector('.btn-menos').onclick = () => cambiarStock(item.id, item.cantidad, -1);
+        div.querySelector('.btn-mas').onclick = () => cambiarStock(item.id, item.cantidad, 1);
+        div.querySelector('.btn-del').onclick = () => eliminar(item.id);
+
+        lista.appendChild(div);
       });
 
       document.getElementById('totalUnidades').textContent = unidades;
       document.getElementById('valorTotal').textContent = `$${valor.toFixed(2)}`;
     }
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const btn = document.getElementById('btnGuardar');
+      btn.disabled = true;
+      btn.textContent = "Guardando...";
+
       const categoria = document.getElementById('categoria').value;
       const nombre = document.getElementById('nombre').value.trim();
       const detalle = document.getElementById('detalle').value.trim();
       const cantidad = parseInt(document.getElementById('cantidad').value);
       const precio = parseFloat(document.getElementById('precio').value);
 
-      const existente = inventario.find(p =>
-        p.categoria === categoria &&
-        p.nombre.toLowerCase() === nombre.toLowerCase() &&
-        p.detalle.toLowerCase() === detalle.toLowerCase()
-      );
+      try {
+        const existente = inventario.find(p =>
+          p.categoria === categoria &&
+          p.nombre.toLowerCase() === nombre.toLowerCase() &&
+          p.detalle.toLowerCase() === detalle.toLowerCase()
+        );
 
-      if (existente) {
-        existente.cantidad += cantidad;
-        existente.precio = precio;
-      } else {
-        inventario.unshift({ categoria, nombre, detalle, cantidad, precio });
+        if (existente) {
+          await updateDoc(doc(db, "productos", existente.id), {
+            cantidad: existente.cantidad + cantidad,
+            precio: precio
+          });
+        } else {
+          await addDoc(productosRef, {
+            categoria,
+            nombre,
+            detalle,
+            cantidad,
+            precio,
+            creadoEn: serverTimestamp()
+          });
+        }
+        form.reset();
+      } catch (err) {
+        alert("Error al guardar: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar en la Nube";
       }
-
-      form.reset();
-      guardarYRenderizar();
     });
 
-    function cambiarStock(index, delta) {
-      if (inventario[index].cantidad + delta >= 0) {
-        inventario[index].cantidad += delta;
-        guardarYRenderizar();
-      }
+    async function cambiarStock(id, cantidadActual, delta) {
+      if (cantidadActual + delta < 0) return;
+      await updateDoc(doc(db, "productos", id), {
+        cantidad: cantidadActual + delta
+      });
     }
 
-    function eliminar(index) {
+    async function eliminar(id) {
       if (confirm('¿Eliminar este producto del inventario?')) {
-        inventario.splice(index, 1);
-        guardarYRenderizar();
+        await deleteDoc(doc(db, "productos", id));
       }
     }
 
-    buscador.addEventListener('input', guardarYRenderizar);
+    buscador.addEventListener('input', renderizar);
 
-    function exportarJSON() {
+    window.exportarJSON = () => {
       const blob = new Blob([JSON.stringify(inventario, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `inventario_${new Date().toISOString().slice(0,10)}.json`;
+      a.download = `respaldo_tienda_${new Date().toISOString().slice(0,10)}.json`;
       a.click();
-    }
-
-    function importarJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const datos = JSON.parse(e.target.result);
-          if (Array.isArray(datos)) {
-            inventario = datos;
-            guardarYRenderizar();
-            alert('Inventario importado correctamente.');
-          }
-        } catch {
-          alert('El archivo no es válido.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    guardarYRenderizar();
+    };
   </script>
 </body>
 </html>
