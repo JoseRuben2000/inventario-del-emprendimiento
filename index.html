@@ -27,10 +27,10 @@
       background: var(--bg);
       color: var(--text);
       margin: 0;
-      padding: 14px 58px 28px 14px;
+      padding: 14px 14px 28px;
     }
     @media (min-width: 768px) {
-      body { padding: 18px 72px 32px 20px; }
+      body { padding: 18px 20px 32px; }
     }
 
     .container { max-width: 820px; margin: 0 auto; }
@@ -324,47 +324,6 @@
     }
     .btn-respaldo:hover { border-color: var(--accent-2); }
 
-    /* Menú de interacciones a la derecha */
-    .rail-derecha {
-      position: fixed;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      z-index: 50;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
-    }
-    .rail-btn {
-      width: 36px;
-      height: 36px;
-      padding: 0;
-      border-radius: 10px;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted);
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .rail-btn:hover {
-      background: var(--surface-2);
-      color: var(--text);
-      border-color: var(--border);
-    }
-    .rail-btn.destacado {
-      background: var(--accent);
-      color: white;
-    }
-
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -565,16 +524,6 @@
     </section>
   </div>
 
-  <!-- MENÚ DE INTERACCIONES A LA DERECHA -->
-  <aside class="rail-derecha" aria-label="Menú rápido">
-    <button type="button" class="rail-btn" title="Buscar" onclick="accionDerecha('buscar')">🔍</button>
-    <button type="button" class="rail-btn" title="Ciclar categoría" onclick="accionDerecha('filtro')">⧃</button>
-    <button type="button" class="rail-btn destacado" title="Agregar producto" onclick="cambiarVista('agregar')">＋</button>
-    <button type="button" class="rail-btn" title="Ver ventas" onclick="cambiarVista('ventas')">🧾</button>
-    <button type="button" class="rail-btn" title="Descargar JSON" onclick="exportarJSON('inventario')">📄</button>
-    <button type="button" class="rail-btn" title="Ir arriba / Sincronizar" onclick="accionDerecha('arriba')">↻</button>
-  </aside>
-
   <!-- MODAL DE VENTA MÚLTIPLE -->
   <div class="modal-backdrop" id="modalVenta">
     <div class="modal-box">
@@ -657,7 +606,6 @@
     let ventas = [];
     let carritoVenta = [];
     let categoriaActiva = "Todos";
-    let vistaActual = "inventario";
 
     const form = document.getElementById('formProducto');
     const lista = document.getElementById('listaInventario');
@@ -678,7 +626,6 @@
     const btnConfirmarVenta = document.getElementById('btnConfirmarVenta');
 
     window.cambiarVista = (vista) => {
-      vistaActual = vista;
       document.getElementById('vistaInventario').classList.toggle('oculto', vista !== 'inventario');
       document.getElementById('vistaAgregar').classList.toggle('oculto', vista !== 'agregar');
       document.getElementById('vistaVentas').classList.toggle('oculto', vista !== 'ventas');
@@ -689,26 +636,6 @@
 
       if (vista === 'agregar') {
         setTimeout(() => document.getElementById('nombre').focus(), 50);
-      }
-    };
-
-    window.accionDerecha = (tipo) => {
-      if (tipo === 'buscar') {
-        if (vistaActual === 'ventas') {
-          buscadorVentas.focus();
-        } else {
-          cambiarVista('inventario');
-          setTimeout(() => buscador.focus(), 50);
-        }
-      } else if (tipo === 'filtro') {
-        cambiarVista('inventario');
-        const chips = Array.from(document.querySelectorAll('.chip-cat'));
-        const idx = chips.findIndex(c => c.dataset.cat === categoriaActiva);
-        const next = chips[(idx + 1) % chips.length];
-        next.click();
-      } else if (tipo === 'arriba') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        estadoNube.textContent = "● Sincronizado en tiempo real";
       }
     };
 
